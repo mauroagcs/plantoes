@@ -264,6 +264,11 @@
 <div class="sheet" id="shPay">
   <div class="handle"></div>
   <h2>Fontes pagadoras</h2>
+  <div class="mnav" style="margin-bottom:8px">
+    <button class="iconbtn" id="payPrev" aria-label="Mês anterior">‹</button>
+    <div class="lbl" id="payLbl">—</div>
+    <button class="iconbtn" id="payNext" aria-label="Próximo mês">›</button>
+  </div>
   <div class="calcline" id="payTot" style="margin:0 2px 12px"></div>
   <div id="payList"></div>
   <button class="btn sec2" id="payNew" style="margin-top:10px">+ Nova fonte</button>
@@ -278,7 +283,7 @@
   <button class="btn sec2" id="pdSaveName" style="margin-bottom:14px">Salvar nome</button>
   <div class="calcline" id="pdSum"></div>
   <div id="pdList"></div>
-  <button class="btn" id="pdAll" style="margin-top:6px">Marcar tudo como recebido</button>
+  <button class="btn" id="pdAll" style="margin-top:6px">Marcar o mês como recebido</button>
   <button class="btn sec2" id="pdClose" style="margin-top:8px">Voltar</button>
   <button class="btn del" id="pdDel" style="margin-top:8px;display:none">Excluir fonte</button>
   <p class="hint" id="pdHint"></p>
@@ -1070,15 +1075,19 @@ $("sClose").onclick=closeAll;
 
 /* ---------- fontes pagadoras ---------- */
 var payCur=null;   /* id da fonte aberta; "" = sem fonte; null = nova */
+var payYM="";   /* mês exibido: AAAA-MM */
+function payMonthName(){ return MESES[+payYM.slice(5)-1]+" de "+payYM.slice(0,4); }
+function payShift(d){ var y=+payYM.slice(0,4), m=+payYM.slice(5)-1+d; var dt=new Date(y,m,1); payYM=dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2); }
 function unpaidOf(pid){
-  return S.shifts.filter(function(x){ return !x.paid && payerOf(x)===(pid||""); })
+  return S.shifts.filter(function(x){ return !x.paid && x.date.slice(0,7)===payYM && payerOf(x)===(pid||""); })
     .sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
 }
 function sumOf(list){ return list.reduce(function(t,x){ return t+val(x); },0); }
 function renderPayers(){
   var L=$("payList"); L.innerHTML="";
-  var all=S.shifts.filter(function(x){ return !x.paid; });
-  $("payTot").innerHTML="A receber no total: <b>"+brl(sumOf(all))+"</b> · "+all.length+" plantão(ões)";
+  $("payLbl").textContent=payMonthName();
+  var all=S.shifts.filter(function(x){ return !x.paid && x.date.slice(0,7)===payYM; });
+  $("payTot").innerHTML="A receber no mês: <b>"+brl(sumOf(all))+"</b> · "+all.length+" plantão(ões)";
   var rows=S.payers.map(function(p){ return {id:p.id,name:p.name}; });
   if(unpaidOf("").length) rows.push({id:"",name:"Sem fonte",virtual:true});
   if(!rows.length){ L.innerHTML="<div class='empty'>Nenhuma fonte ainda.<br>Crie uma aqui ou escolha ao lançar um plantão.</div>"; return; }
@@ -1086,7 +1095,7 @@ function renderPayers(){
     var u=unpaidOf(r.id), b=document.createElement("button");
     b.className="plrow";
     b.innerHTML="<div class='mid'><div class='t1'>"+esc(r.name)+"</div>"+
-      "<div class='t2'>"+(u.length? "<b style='color:var(--warn)'>"+brl(sumOf(u))+"</b> a receber · "+u.length+" plantão(ões)" : "Nada a receber")+"</div></div>"+
+      "<div class='t2'>"+(u.length? "<b style='color:var(--warn)'>"+brl(sumOf(u))+"</b> a receber · "+u.length+" plantão(ões)" : "Nada a receber neste mês")+"</div></div>"+
       "<span class='arr'>›</span>";
     b.onclick=function(){ openPayer(r.id); };
     L.appendChild(b);
@@ -1109,29 +1118,10 @@ function renderPayerDetail(){
   var L=$("pdList"); L.innerHTML="";
   var isNew = payCur===null;
   var u = isNew? [] : unpaidOf(payCur);
-  $("pdSum").innerHTML = isNew? "" : (u.length? "A receber: <b>"+brl(sumOf(u))+"</b> · "+u.length+" plantão(ões)" : "Nada a receber desta fonte. 🎉");
+  $("pdSum").innerHTML = isNew? "" : "<b>"+payMonthName().replace(/^./,function(c){return c.toUpperCase();})+"</b><br>"+(u.length? "A receber: <b>"+brl(sumOf(u))+"</b> · "+u.length+" plantão(ões)" : "Nada a receber desta fonte neste mês. 🎉");
   $("pdAll").style.display = u.length? "block":"none";
-  var cur="", box=null;
+  $("pdAll").textContent = "Recebi "+MESES[+payYM.slice(5)-1]+" de "+payYM.slice(0,4);
   u.forEach(function(x){
-    var ym=x.date.slice(0,7);
-    if(ym!==cur){
-      cur=ym;
-      var grp=u.filter(function(z){ return z.date.slice(0,7)===ym; });
-      var h=document.createElement("div");
-      h.style.cssText="display:flex;align-items:center;gap:8px;margin:14px 2px 6px";
-      var t=document.createElement("div");
-      t.style.cssText="flex:1;font-size:12.5px;color:var(--dim);font-weight:650;text-transform:uppercase;letter-spacing:.06em";
-      t.innerHTML=MESES[+ym.slice(5)-1]+" "+ym.slice(0,4)+" <span style='text-transform:none;letter-spacing:0;font-weight:500;color:var(--dim2)'>· "+brl(sumOf(grp))+"</span>";
-      var bt=document.createElement("button");
-      bt.textContent="Recebi este mês";
-      bt.style.cssText="font-size:12.5px;font-weight:650;color:var(--accent);padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)";
-      bt.onclick=function(){
-        ask("Marcar "+grp.length+" plantão(ões) de "+MESES[+ym.slice(5)-1]+" como recebidos? ("+brl(sumOf(grp))+")","Marcar recebido",function(){
-          grp.forEach(function(z){ z.paid=true; }); save(); refreshPay(); toast("Marcado como recebido ✓");
-        });
-      };
-      h.appendChild(t); h.appendChild(bt); L.appendChild(h);
-    }
     var pl=place(x.placeId), r=document.createElement("div");
     r.className="plrow"; r.style.cursor="default";
     r.innerHTML="<i class='dot' style='background:"+colorOf(x)+"'></i><div class='mid'><div class='t1'>"+esc(pl?pl.name:"Plantão")+"</div>"+
@@ -1142,7 +1132,9 @@ function renderPayerDetail(){
   $("pdHint").textContent = n? "Excluir a fonte não apaga os "+n+" plantão(ões); eles ficam sem fonte." : "";
 }
 function refreshPay(){ renderPayers(); renderPayerDetail(); render(); }
-$("bPay").onclick=function(){ renderPayers(); openSheet($("shPay")); };
+$("bPay").onclick=function(){ payYM=cy+"-"+("0"+(cm+1)).slice(-2); renderPayers(); openSheet($("shPay")); };
+$("payPrev").onclick=function(){ payShift(-1); renderPayers(); };
+$("payNext").onclick=function(){ payShift(1); renderPayers(); };
 $("payClose").onclick=closeAll;
 $("payNew").onclick=function(){ openPayer(null); };
 $("pdClose").onclick=closeL2;
@@ -1159,8 +1151,8 @@ $("pdSaveName").onclick=function(){
 };
 $("pdAll").onclick=function(){
   var u=unpaidOf(payCur);
-  ask("Marcar "+u.length+" plantão(ões) como recebidos? ("+brl(sumOf(u))+")","Marcar tudo como recebido",function(){
-    u.forEach(function(z){ z.paid=true; }); save(); refreshPay(); toast("Tudo marcado como recebido ✓");
+  ask("Marcar "+u.length+" plantão(ões) de "+payMonthName()+" como recebidos? ("+brl(sumOf(u))+")","Marcar como recebido",function(){
+    u.forEach(function(z){ z.paid=true; }); save(); refreshPay(); toast("Marcado como recebido ✓");
   });
 };
 $("pdDel").onclick=function(){
