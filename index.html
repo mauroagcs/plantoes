@@ -40,8 +40,12 @@
     border-radius:18px;padding:16px;margin-bottom:14px}
   .total .cap{font-size:12.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
   .total .big{font-size:33px;font-weight:700;letter-spacing:-1px;margin:3px 0 10px;font-variant-numeric:tabular-nums}
-  .total .row{display:flex;gap:8px}
-  .chip{flex:1;background:#0d1626;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .total .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chip b,.chip span{white-space:nowrap}
+  .mini{font-size:13px;color:var(--dim);margin:-4px 0 10px;font-variant-numeric:tabular-nums}
+  .mini span{color:var(--txt);font-weight:650}
+  .chip.ok b,.chip.pend b{font-size:18px}
+  .chip{min-width:0;background:#0d1626;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
   .chip b{display:block;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:1px}
   .chip span{font-size:11.5px;color:var(--dim2)}
   .chip.ok b{color:var(--accent)} .chip.pend b{color:var(--warn)}
@@ -71,6 +75,9 @@
   .swipe-bg{position:absolute;inset:0;width:100%;background:#b3202c;display:flex;
     align-items:center;justify-content:flex-end;padding-right:20px;
     color:#fff;font-size:14.5px;font-weight:700;text-align:right}
+  .swipe-pay{background:#1c8f66;justify-content:flex-start;padding:0 0 0 20px;text-align:left;display:none}
+  .swipe.right .swipe-pay{display:flex}
+  .swipe.right .swipe-bg:not(.swipe-pay){display:none}
   .item{display:flex;align-items:center;gap:11px;background:#141d2e;border:1px solid var(--line);
     border-radius:14px;padding:11px 13px;width:100%;text-align:left;
     position:relative;transition:transform .2s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
@@ -163,6 +170,7 @@
 <div class="wrap">
   <header>
     <h1>Meus Plantões</h1>
+    <button class="iconbtn" id="bPay" aria-label="Fontes pagadoras" style="font-size:13px;font-weight:700">R$</button>
     <button class="iconbtn" id="bSet" aria-label="Ajustes">⚙</button>
   </header>
 
@@ -175,9 +183,8 @@
   <div class="total">
     <div class="cap">Total do mês</div>
     <div class="big" id="tTotal">R$ 0,00</div>
+    <div class="mini"><span id="tQtd">0</span> plantões · <span id="tHrs">0h</span></div>
     <div class="row">
-      <div class="chip"><span>Plantões</span><b id="tQtd">0</b></div>
-      <div class="chip"><span>Horas</span><b id="tHrs">0h</b></div>
       <div class="chip ok"><span>Recebido</span><b id="tPago">R$ 0</b></div>
       <div class="chip pend"><span>A receber</span><b id="tPend">R$ 0</b></div>
     </div>
@@ -197,11 +204,24 @@
 <div class="ov" id="ov"></div>
 <div class="ov l2" id="ov2"></div>
 
+<!-- sheet: escolher plantão salvo -->
+<div class="sheet" id="shPick">
+  <div class="handle"></div>
+  <h2>Novo plantão</h2>
+  <div class="sec" style="margin-left:0">Escolha um dos seus plantões</div>
+  <div id="pickList"></div>
+  <button class="toggle" id="pickDet" style="margin-top:6px"><span>Abrir detalhes (repetir, outra data…)</span><i class="sw" id="pickDetSw"></i></button>
+  <button class="btn sec2" id="pickNew" style="margin-top:10px">+ Novo (outro local)</button>
+  <button class="btn sec2" id="pickCancel" style="margin-top:8px">Cancelar</button>
+</div>
+
 <!-- sheet: plantão -->
 <div class="sheet" id="shForm">
   <div class="handle"></div>
   <h2 id="fTtl">Novo plantão</h2>
   <div class="f"><label>Local</label><select id="fPlace"></select></div>
+  <div class="f"><label>Fonte pagadora (opcional)</label><select id="fPayer"></select>
+    <input type="text" id="fPayerNew" placeholder="Nome da nova fonte" style="display:none;margin-top:8px"></div>
   <div class="f"><label>Data</label><input type="date" id="fDate"></div>
   <div class="f" id="fRepBox"><label>Repetir</label>
     <select id="fRep">
@@ -240,6 +260,30 @@
   <button class="btn del" id="fDel" style="margin-top:8px;display:none">Excluir plantão</button>
 </div>
 
+<!-- sheet: fontes pagadoras -->
+<div class="sheet" id="shPay">
+  <div class="handle"></div>
+  <h2>Fontes pagadoras</h2>
+  <div class="calcline" id="payTot" style="margin:0 2px 12px"></div>
+  <div id="payList"></div>
+  <button class="btn sec2" id="payNew" style="margin-top:10px">+ Nova fonte</button>
+  <button class="btn sec2" id="payClose" style="margin-top:8px">Fechar</button>
+</div>
+
+<!-- sheet: detalhe da fonte -->
+<div class="sheet l2" id="shPayD">
+  <div class="handle"></div>
+  <h2 id="pdTtl">Fonte</h2>
+  <div class="f" id="pdNameBox"><label>Nome</label><input type="text" id="pdName" placeholder="Ex.: Prefeitura, Cooperativa…"></div>
+  <button class="btn sec2" id="pdSaveName" style="margin-bottom:14px">Salvar nome</button>
+  <div class="calcline" id="pdSum"></div>
+  <div id="pdList"></div>
+  <button class="btn" id="pdAll" style="margin-top:6px">Marcar tudo como recebido</button>
+  <button class="btn sec2" id="pdClose" style="margin-top:8px">Voltar</button>
+  <button class="btn del" id="pdDel" style="margin-top:8px;display:none">Excluir fonte</button>
+  <p class="hint" id="pdHint"></p>
+</div>
+
 <!-- sheet: ajustes -->
 <div class="sheet" id="shSet">
   <div class="handle"></div>
@@ -272,6 +316,8 @@
     <div class="f"><label>Início padrão</label><input type="time" id="pStart" step="300"></div>
     <div class="f"><label>Fim padrão</label><input type="time" id="pEnd" step="300"></div>
   </div>
+  <div class="f"><label>Fonte pagadora padrão (opcional)</label><select id="pPayer"></select>
+    <input type="text" id="pPayerNew" placeholder="Nome da nova fonte" style="display:none;margin-top:8px"></div>
   <div class="f"><label>Cor</label><div class="sws" id="pCol"></div></div>
   <button class="btn" id="pSave">Salvar</button>
   <button class="btn sec2" id="pCancel" style="margin-top:8px">Cancelar</button>
@@ -315,10 +361,10 @@ function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toStrin
 function load(){
   try{
     var r=localStorage.getItem(KEY);
-    if(!r) return {places:[],shifts:[]};
+    if(!r) return {places:[],shifts:[],payers:[]};
     var d=JSON.parse(r);
-    return {places:Array.isArray(d.places)?d.places:[], shifts:Array.isArray(d.shifts)?d.shifts:[]};
-  }catch(e){ return {places:[],shifts:[]}; }
+    return {places:Array.isArray(d.places)?d.places:[], shifts:Array.isArray(d.shifts)?d.shifts:[], payers:Array.isArray(d.payers)?d.payers:[]};
+  }catch(e){ return {places:[],shifts:[],payers:[]}; }
 }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 var S=load();
@@ -512,7 +558,8 @@ function attachSwipe(el,s,onTap){
     if(lock!==1) return;
     e.preventDefault();
     var base = (openSwipe===el) ? -OPEN : 0;
-    dx = Math.max(Math.min(0, base+mx), -el.offsetWidth);
+    dx = Math.max(Math.min(base<0?0:130, base+mx), -el.offsetWidth);
+    if(el.parentNode) el.parentNode.classList.toggle("right",dx>0);
     el.style.transform="translateX("+dx+"px)";
   },{passive:false});
   function end(){
@@ -522,6 +569,14 @@ function attachSwipe(el,s,onTap){
       suppress=true;
       setTimeout(function(){ suppress=false; },450);
     }
+    if(dx>=80){                        /* deslizou para a direita: alterna recebido */
+      el.style.transform="";
+      if(openSwipe===el) openSwipe=null;
+      s.paid=!s.paid; save(); render();
+      toast(s.paid? "Marcado como recebido ✓" : "Voltou para a receber");
+      dx=0; lock=0; return;
+    }
+    if(el.parentNode) el.parentNode.classList.remove("right");
     if(dx < -W*0.42){                /* arrastou longe: vai direto para a confirmação */
       el.style.transform="translateX(-"+OPEN+"px)";
       openSwipe=el;
@@ -624,15 +679,20 @@ function render(){
     bg.className="swipe-bg";
     bg.textContent="Excluir";
     bg.onclick=function(){ askDelete(s); };
+    var pay=document.createElement("div");
+    pay.className="swipe-bg swipe-pay";
+    pay.textContent = s.paid? "↩ A receber" : "✓ Recebido";
     var b=document.createElement("button");
     b.className="item";
     b.innerHTML="<i class='bar' style='background:"+c+"'></i><div class='mid'>"+
       "<div class='t1'>"+esc(p?p.name:"Plantão")+
         (s.note?" <span style='color:var(--dim);font-weight:400'>· "+esc(s.note)+"</span>":"")+"</div>"+
       "<div class='t2'>"+(s.groupId?"↻ ":"")+dayLabel(s.date)+" · "+s.start+"–"+s.end+" · "+fmtH(dur(s))+"</div>"+
+      (payer(payerOf(s))? "<div class='t2' style='color:var(--dim2)'>"+esc(payer(payerOf(s)).name)+"</div>" : "")+
       "</div><div class='rt'><div class='val'>"+brl(v)+"</div>"+
       "<div class='st "+(s.paid?"ok":"pend")+"'>"+(s.paid?"recebido":"a receber")+"</div></div>";
     attachSwipe(b,s,function(){ openForm(s.id); });
+    wrap.appendChild(pay);
     wrap.appendChild(bg);
     wrap.appendChild(b);
     L.appendChild(wrap);
@@ -641,11 +701,13 @@ function render(){
 
 /* ---------- sheets ---------- */
 function openSheet(el,l2){ $(l2?"ov2":"ov").classList.add("on"); el.classList.add("on"); }
-function closeL2(){ $("ov2").classList.remove("on"); $("shPlace").classList.remove("on"); }
+function closeL2(){ $("ov2").classList.remove("on"); $("shPlace").classList.remove("on"); $("shPayD").classList.remove("on"); }
 function closeAll(){
   closeL2();
   $("ov").classList.remove("on");
   $("shForm").classList.remove("on");
+  $("shPick").classList.remove("on");
+  $("shPay").classList.remove("on");
   $("shSet").classList.remove("on");
 }
 $("ov").onclick=closeAll;
@@ -690,6 +752,9 @@ function attachSheetDrag(sheet,overlay,closeFn){
   sheet.addEventListener("touchcancel",end);
 }
 attachSheetDrag($("shForm"),$("ov"),closeAll);
+attachSheetDrag($("shPick"),$("ov"),closeAll);
+attachSheetDrag($("shPay"),$("ov"),closeAll);
+attachSheetDrag($("shPayD"),$("ov2"),closeL2);
 attachSheetDrag($("shSet"),$("ov"),closeAll);
 attachSheetDrag($("shPlace"),$("ov2"),closeL2);
 
@@ -702,6 +767,38 @@ function fillPlaces(sel){
   });
   if(sel) s.value=sel;
 }
+function payer(id){ for(var i=0;i<S.payers.length;i++) if(S.payers[i].id===id) return S.payers[i]; return null; }
+/* fonte efetiva: a escolhida no plantão, senão a padrão do local */
+function payerOf(s){
+  if(s.payerId) return s.payerId;
+  var pl=place(s.placeId); return (pl&&pl.payerId)||"";
+}
+function fillPayerSel(e,inp,sel,firstLabel){
+  e.innerHTML="";
+  function add(v,t){ var o=document.createElement("option"); o.value=v; o.textContent=t; e.appendChild(o); }
+  add("",firstLabel);
+  S.payers.forEach(function(p){ add(p.id,p.name); });
+  add("__new","+ Nova fonte…");
+  e.value = (sel && payer(sel))? sel : "";
+  inp.style.display="none"; inp.value="";
+}
+function fillPayers(sel,placeId){
+  var pl=place(placeId), pp=pl&&payer(pl.payerId);
+  fillPayerSel($("fPayer"),$("fPayerNew"),sel,pp? "Do local: "+pp.name : "— Sem fonte —");
+}
+function togglePayerNew(e,inp){
+  var n=e.value==="__new"; inp.style.display=n?"block":"none"; if(n) inp.focus();
+}
+function resolvePayerFrom(e,inp){
+  var v=e.value;
+  if(v!=="__new") return v;
+  var n=inp.value.trim();
+  if(!n) return "";
+  var i; for(i=0;i<S.payers.length;i++) if(S.payers[i].name.toLowerCase()===n.toLowerCase()) return S.payers[i].id;
+  var o={id:uid(),name:n}; S.payers.push(o); return o.id;
+}
+$("fPayer").onchange=function(){ togglePayerNew(this,$("fPayerNew")); };
+$("pPayer").onchange=function(){ togglePayerNew(this,$("pPayerNew")); };
 function setFMode(m){
   fMode=m;
   [].forEach.call($("fMode").children,function(b){ b.classList.toggle("on",b.dataset.m===m); });
@@ -723,7 +820,7 @@ function calc(){
     ? fmtH(h)+" × "+brl(v)+" = <b>"+brl(tot)+"</b>"
     : "Duração: "+fmtH(h)+" · <b>"+brl(tot)+"</b>";
 }
-function openForm(id){
+function openForm(id,prePlace){
   editId=id||null;
   var s=null,i;
   if(id){ for(i=0;i<S.shifts.length;i++) if(S.shifts[i].id===id) s=S.shifts[i]; }
@@ -740,13 +837,13 @@ function openForm(id){
     $("fSerie").style.display="block";
   } else $("fSerie").style.display="none";
   if(s){
-    fillPlaces(s.placeId);
+    fillPlaces(s.placeId); fillPayers(s.payerId,s.placeId);
     $("fDate").value=s.date; $("fStart").value=s.start; $("fEnd").value=s.end;
     $("fVal").value=fmtVal(s.value); $("fNote").value=s.note||"";
     setFMode(s.mode); setPaid(!!s.paid); setFColor(s.color||"");
   } else {
-    var p=S.places[0];
-    fillPlaces(p?p.id:null);
+    var p=(prePlace&&place(prePlace))||S.places[0];
+    fillPlaces(p?p.id:null); fillPayers("",p?p.id:null);
     $("fDate").value = selDay || iso(new Date(cy,cm,Math.min(today.getDate(), new Date(cy,cm+1,0).getDate())));
     $("fStart").value=(p&&p.start)||"07:00"; $("fEnd").value=(p&&p.end)||"19:00";
     $("fVal").value=fmtVal(p&&p.value);
@@ -773,6 +870,7 @@ buildSws($("fCol"),true,setFColor);
 $("fPlace").onchange=function(){
   var p=place(this.value);
   if(p && !editId){
+    fillPayers("",p.id);
     setFMode(p.mode);
     $("fVal").value=fmtVal(p.value);
     if(p.start) $("fStart").value=p.start;
@@ -784,12 +882,16 @@ $("fPlace").onchange=function(){
 $("fPaid").onclick=function(){ setPaid(!fPaid); };
 ["fStart","fEnd","fVal"].forEach(function(id){ $(id).oninput=calc; });
 
+function resolvePayerOf(){
+  var id=resolvePayerFrom($("fPayer"),$("fPayerNew")), pl=place($("fPlace").value);
+  return (pl && id && id===pl.payerId)? "" : id;   /* igual ao do local = herdar */
+}
 function collect(){
   return {
     placeId:$("fPlace").value, date:$("fDate").value,
     start:$("fStart").value||"07:00", end:$("fEnd").value||"19:00",
     mode:fMode, value:num($("fVal").value), paid:fPaid,
-    note:$("fNote").value.trim(), color:fColor||""
+    note:$("fNote").value.trim(), color:fColor||"", payerId:resolvePayerOf()
   };
 }
 function finish(dateIso,msg){
@@ -804,7 +906,7 @@ function applyEdit(o,fwd){
     var list=groupAfter(cur);                 /* calculado antes de mexer nas datas */
     list.forEach(function(s){
       s.placeId=o.placeId; s.start=o.start; s.end=o.end;
-      s.mode=o.mode; s.value=o.value; s.color=o.color; s.note=o.note;
+      s.mode=o.mode; s.value=o.value; s.color=o.color; s.note=o.note; s.payerId=o.payerId;
       if(s.id===cur.id){ s.date=o.date; s.paid=o.paid; }
     });
     finish(o.date,"Aplicado a "+list.length+" plantões.");
@@ -827,7 +929,7 @@ $("fSave").onclick=function(){
       occurrences(o.date,freq,n).forEach(function(d){
         S.shifts.push({id:uid(),groupId:gid,date:d,placeId:o.placeId,
           start:o.start,end:o.end,mode:o.mode,value:o.value,
-          color:o.color,note:o.note,paid:false});
+          color:o.color,note:o.note,payerId:o.payerId,paid:false});
       });
       finish(o.date,n+" plantões criados.");
     } else {
@@ -856,7 +958,35 @@ $("fDel").onclick=function(){
   if(cur) askDelete(cur);
 };
 $("fCancel").onclick=closeAll;
-$("bAdd").onclick=function(){ openForm(null); };
+$("bAdd").onclick=function(){
+  if(!S.places.length){ pFromPick=true; openPlace(null); return; }
+  renderPick(); openSheet($("shPick"));
+};
+var pFromPick=false, pickDet=false;
+$("pickDet").onclick=function(){ pickDet=!pickDet; $("pickDetSw").classList.toggle("on",pickDet); };
+function renderPick(){
+  var L=$("pickList"); L.innerHTML="";
+  S.places.forEach(function(p){
+    var b=document.createElement("button");
+    b.className="plrow";
+    b.innerHTML="<i class='dot' style='background:"+(p.color||PAL[0])+"'></i>"+
+      "<div class='mid'><div class='t1'>"+esc(p.name)+"</div>"+
+      "<div class='t2'>"+brl(p.value)+(p.mode==="hourly"?" / hora":" por plantão")+
+        " · "+(p.start||"07:00")+"–"+(p.end||"19:00")+"</div></div>"+
+      "<span class='arr'>›</span>";
+    b.onclick=function(){
+      if(pickDet){ $("shPick").classList.remove("on"); openForm(null,p.id); return; }
+      var d = selDay || iso(new Date(cy,cm,Math.min(today.getDate(), new Date(cy,cm+1,0).getDate())));
+      S.shifts.push({id:uid(),date:d,placeId:p.id,start:p.start||"07:00",end:p.end||"19:00",
+        mode:p.mode||"fixed",value:p.value||0,color:"",note:"",payerId:"",paid:false});
+      var q=d.split("-");
+      finish(d,"Plantão adicionado em "+q[2]+"/"+q[1]+". Toque nele para editar.");
+    };
+    L.appendChild(b);
+  });
+}
+$("pickNew").onclick=function(){ pFromPick=true; openPlace(null); };
+$("pickCancel").onclick=closeAll;
 
 /* ---------- locais ---------- */
 function countShifts(pid){
@@ -896,6 +1026,7 @@ function openPlace(id){
     $("pName").value=p.name; $("pVal").value=fmtVal(p.value);
     $("pStart").value=p.start||"07:00"; $("pEnd").value=p.end||"19:00";
     setPMode(p.mode||"fixed"); setPColor(p.color);
+    fillPayerSel($("pPayer"),$("pPayerNew"),p.payerId,"— Sem fonte —");
     var n=countShifts(p.id);
     $("pHint").textContent = n
       ? "Mudar o valor aqui não altera os "+n+" plantão(ões) já lançado(s) — eles guardam o valor do dia. A cor, sim, muda em todos os que não têm cor própria."
@@ -905,21 +1036,24 @@ function openPlace(id){
     $("pStart").value="07:00"; $("pEnd").value="19:00";
     setPMode("fixed");
     setPColor(PAL[S.places.length%PAL.length]);
+    fillPayerSel($("pPayer"),$("pPayerNew"),"","— Sem fonte —");
     $("pHint").textContent="";
   }
   openSheet($("shPlace"),true);
 }
-$("pNew").onclick=function(){ openPlace(null); };
-$("pCancel").onclick=closeL2;
+$("pNew").onclick=function(){ pFromPick=false; openPlace(null); };
+$("pCancel").onclick=function(){ pFromPick=false; closeL2(); };
 $("pSave").onclick=function(){
   var n=$("pName").value.trim();
   if(!n){ toast("Dê um nome ao local."); return; }
-  var o={name:n,mode:pMode,value:num($("pVal").value),color:pColor,
+  var o={name:n,mode:pMode,value:num($("pVal").value),color:pColor,payerId:resolvePayerFrom($("pPayer"),$("pPayerNew")),
          start:$("pStart").value||"07:00",end:$("pEnd").value||"19:00"};
   if(pEditId){
     for(var i=0;i<S.places.length;i++) if(S.places[i].id===pEditId){ o.id=pEditId; S.places[i]=o; }
   } else { o.id=uid(); S.places.push(o); }
+  S.shifts.forEach(function(x){ if(x.placeId===o.id && o.payerId && x.payerId===o.payerId) x.payerId=""; });
   save(); closeL2(); renderPlaces(); render();
+  if(pFromPick && !pEditId){ pFromPick=false; $("shPick").classList.remove("on"); openForm(null,o.id); }
 };
 $("pDel").onclick=function(){
   if(!pEditId) return;
@@ -933,6 +1067,112 @@ $("pDel").onclick=function(){
 };
 $("bSet").onclick=function(){ renderPlaces(); openSheet($("shSet")); };
 $("sClose").onclick=closeAll;
+
+/* ---------- fontes pagadoras ---------- */
+var payCur=null;   /* id da fonte aberta; "" = sem fonte; null = nova */
+function unpaidOf(pid){
+  return S.shifts.filter(function(x){ return !x.paid && payerOf(x)===(pid||""); })
+    .sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
+}
+function sumOf(list){ return list.reduce(function(t,x){ return t+val(x); },0); }
+function renderPayers(){
+  var L=$("payList"); L.innerHTML="";
+  var all=S.shifts.filter(function(x){ return !x.paid; });
+  $("payTot").innerHTML="A receber no total: <b>"+brl(sumOf(all))+"</b> · "+all.length+" plantão(ões)";
+  var rows=S.payers.map(function(p){ return {id:p.id,name:p.name}; });
+  if(unpaidOf("").length) rows.push({id:"",name:"Sem fonte",virtual:true});
+  if(!rows.length){ L.innerHTML="<div class='empty'>Nenhuma fonte ainda.<br>Crie uma aqui ou escolha ao lançar um plantão.</div>"; return; }
+  rows.forEach(function(r){
+    var u=unpaidOf(r.id), b=document.createElement("button");
+    b.className="plrow";
+    b.innerHTML="<div class='mid'><div class='t1'>"+esc(r.name)+"</div>"+
+      "<div class='t2'>"+(u.length? "<b style='color:var(--warn)'>"+brl(sumOf(u))+"</b> a receber · "+u.length+" plantão(ões)" : "Nada a receber")+"</div></div>"+
+      "<span class='arr'>›</span>";
+    b.onclick=function(){ openPayer(r.id); };
+    L.appendChild(b);
+  });
+}
+function openPayer(id){
+  payCur = (id===undefined)? null : id;
+  var p = payCur ? payer(payCur) : null;
+  var isNew = payCur===null, isVirt = payCur==="";
+  $("pdTtl").textContent = isNew? "Nova fonte" : (isVirt? "Sem fonte" : p.name);
+  $("pdNameBox").style.display = isVirt? "none":"block";
+  $("pdSaveName").style.display = isVirt? "none":"block";
+  $("pdSaveName").textContent = isNew? "Criar fonte" : "Salvar nome";
+  $("pdName").value = p? p.name : "";
+  $("pdDel").style.display = (isNew||isVirt)? "none":"block";
+  renderPayerDetail();
+  openSheet($("shPayD"),true);
+}
+function renderPayerDetail(){
+  var L=$("pdList"); L.innerHTML="";
+  var isNew = payCur===null;
+  var u = isNew? [] : unpaidOf(payCur);
+  $("pdSum").innerHTML = isNew? "" : (u.length? "A receber: <b>"+brl(sumOf(u))+"</b> · "+u.length+" plantão(ões)" : "Nada a receber desta fonte. 🎉");
+  $("pdAll").style.display = u.length? "block":"none";
+  var cur="", box=null;
+  u.forEach(function(x){
+    var ym=x.date.slice(0,7);
+    if(ym!==cur){
+      cur=ym;
+      var grp=u.filter(function(z){ return z.date.slice(0,7)===ym; });
+      var h=document.createElement("div");
+      h.style.cssText="display:flex;align-items:center;gap:8px;margin:14px 2px 6px";
+      var t=document.createElement("div");
+      t.style.cssText="flex:1;font-size:12.5px;color:var(--dim);font-weight:650;text-transform:uppercase;letter-spacing:.06em";
+      t.innerHTML=MESES[+ym.slice(5)-1]+" "+ym.slice(0,4)+" <span style='text-transform:none;letter-spacing:0;font-weight:500;color:var(--dim2)'>· "+brl(sumOf(grp))+"</span>";
+      var bt=document.createElement("button");
+      bt.textContent="Recebi este mês";
+      bt.style.cssText="font-size:12.5px;font-weight:650;color:var(--accent);padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)";
+      bt.onclick=function(){
+        ask("Marcar "+grp.length+" plantão(ões) de "+MESES[+ym.slice(5)-1]+" como recebidos? ("+brl(sumOf(grp))+")","Marcar recebido",function(){
+          grp.forEach(function(z){ z.paid=true; }); save(); refreshPay(); toast("Marcado como recebido ✓");
+        });
+      };
+      h.appendChild(t); h.appendChild(bt); L.appendChild(h);
+    }
+    var pl=place(x.placeId), r=document.createElement("div");
+    r.className="plrow"; r.style.cursor="default";
+    r.innerHTML="<i class='dot' style='background:"+colorOf(x)+"'></i><div class='mid'><div class='t1'>"+esc(pl?pl.name:"Plantão")+"</div>"+
+      "<div class='t2'>"+dayLabel(x.date)+" · "+x.start+"–"+x.end+"</div></div><b style='font-size:14px;font-variant-numeric:tabular-nums'>"+brl(val(x))+"</b>";
+    L.appendChild(r);
+  });
+  var n = (payCur && payCur!=="")? S.shifts.filter(function(x){ return payerOf(x)===payCur; }).length : 0;
+  $("pdHint").textContent = n? "Excluir a fonte não apaga os "+n+" plantão(ões); eles ficam sem fonte." : "";
+}
+function refreshPay(){ renderPayers(); renderPayerDetail(); render(); }
+$("bPay").onclick=function(){ renderPayers(); openSheet($("shPay")); };
+$("payClose").onclick=closeAll;
+$("payNew").onclick=function(){ openPayer(null); };
+$("pdClose").onclick=closeL2;
+$("pdSaveName").onclick=function(){
+  var n=$("pdName").value.trim();
+  if(!n){ toast("Dê um nome à fonte."); return; }
+  if(payCur===null){
+    var o={id:uid(),name:n}; S.payers.push(o); payCur=o.id; save(); renderPayers();
+    $("pdTtl").textContent=n; $("pdSaveName").textContent="Salvar nome"; $("pdDel").style.display="block";
+    renderPayerDetail(); toast("Fonte criada.");
+  } else {
+    payer(payCur).name=n; save(); $("pdTtl").textContent=n; renderPayers(); render(); toast("Nome salvo.");
+  }
+};
+$("pdAll").onclick=function(){
+  var u=unpaidOf(payCur);
+  ask("Marcar "+u.length+" plantão(ões) como recebidos? ("+brl(sumOf(u))+")","Marcar tudo como recebido",function(){
+    u.forEach(function(z){ z.paid=true; }); save(); refreshPay(); toast("Tudo marcado como recebido ✓");
+  });
+};
+$("pdDel").onclick=function(){
+  if(!payCur) return;
+  var id=payCur;
+  ask("Excluir esta fonte? Os plantões continuam, só ficam sem fonte.","Excluir",function(){
+    S.payers=S.payers.filter(function(x){ return x.id!==id; });
+    S.shifts.forEach(function(x){ if(x.payerId===id) x.payerId=""; });
+    S.places.forEach(function(x){ if(x.payerId===id) x.payerId=""; });
+    save(); closeL2(); renderPayers(); render(); toast("Fonte excluída.");
+  },true);
+};
 
 /* ---------- backup ---------- */
 $("bExp").onclick=function(){
@@ -962,7 +1202,7 @@ $("fileImp").onchange=function(e){
       var d=JSON.parse(r.result);
       if(!d||!Array.isArray(d.shifts)) throw 0;
       ask("Substituir os dados atuais por este backup? ("+d.shifts.length+" plantões)","Substituir",function(){
-        S={places:Array.isArray(d.places)?d.places:[],shifts:d.shifts};
+        S={places:Array.isArray(d.places)?d.places:[],shifts:d.shifts,payers:Array.isArray(d.payers)?d.payers:[]};
         S.places.forEach(function(p,i){
           p.color = p.color ? migColor(p.color) : PAL[i%PAL.length];
           if(!p.start) p.start="07:00";
