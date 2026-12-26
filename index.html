@@ -41,7 +41,7 @@
   .total .cap{font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
   .total .big{font-size:24px;font-weight:700;letter-spacing:-.5px;margin:1px 0 6px;font-variant-numeric:tabular-nums}
   .money{transition:filter .15s}
-  body.hide .money{-webkit-text-security:disc;letter-spacing:.5px;user-select:none;-webkit-user-select:none;pointer-events:none}
+  body.hide .money{letter-spacing:2px;user-select:none;-webkit-user-select:none;pointer-events:none}
   .total .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .chip b,.chip span{white-space:nowrap}
   .mini{font-size:12.5px;color:var(--dim);margin:-2px 0 8px;font-variant-numeric:tabular-nums}
@@ -1170,8 +1170,18 @@ $("pdDel").onclick=function(){
 };
 
 /* ---------- esconder valores ---------- */
+var MASK="••••";
+function applyMask(){
+  var h=document.body.classList.contains("hide");
+  [].forEach.call(document.querySelectorAll(".money"),function(e){
+    if(h){ if(e.textContent!==MASK){ e.dataset.real=e.textContent; e.textContent=MASK; } }
+    else if(e.dataset.real!==undefined){ if(e.textContent===MASK) e.textContent=e.dataset.real; delete e.dataset.real; }
+  });
+}
+new MutationObserver(applyMask).observe(document.body,{childList:true,subtree:true,characterData:true});
 function setHide(v){
   document.body.classList.toggle("hide",v);
+  applyMask();
   $("eyeOn").style.display=v?"none":"block"; $("eyeOff").style.display=v?"block":"none";
   try{ localStorage.setItem("plantoes.hide",v?"1":"0"); }catch(e){}
 }
