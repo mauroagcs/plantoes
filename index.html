@@ -34,14 +34,14 @@
   .iconbtn{width:38px;height:38px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);
     display:grid;place-items:center;font-size:17px;color:var(--dim)}
   .mnav{display:flex;align-items:center;gap:6px;margin-bottom:12px}
-  .mnav .lbl{flex:1;text-align:center;font-size:17px;font-weight:650;text-transform:capitalize;letter-spacing:-.2px}
+  .mnav .lbl{flex:1;text-align:center;font-size:17px;font-weight:650;letter-spacing:-.2px}
 
   .total{background:linear-gradient(160deg,#17283f,#101a2b);border:1px solid var(--line);
     border-radius:18px;padding:16px;margin-bottom:14px}
   .total .cap{font-size:12.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
   .total .big{font-size:33px;font-weight:700;letter-spacing:-1px;margin:3px 0 10px;font-variant-numeric:tabular-nums}
   .money{transition:filter .15s}
-  body.hide .money{filter:blur(8px);user-select:none;-webkit-user-select:none;pointer-events:none}
+  body.hide .money{-webkit-text-security:disc;letter-spacing:.5px;user-select:none;-webkit-user-select:none;pointer-events:none}
   .total .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .chip b,.chip span{white-space:nowrap}
   .mini{font-size:13px;color:var(--dim);margin:-4px 0 10px;font-variant-numeric:tabular-nums}
@@ -624,7 +624,7 @@ function monthShifts(){
           .sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:mins(a.start)-mins(b.start); });
 }
 function render(){
-  $("mLbl").textContent=MESES[cm]+" de "+cy;
+  $("mLbl").textContent=cap(MESES[cm])+" de "+cy;
   var ms=monthShifts(), tot=0,pago=0,hrs=0;
   ms.forEach(function(s){ var v=val(s); tot+=v; hrs+=dur(s); if(s.paid) pago+=v; });
   $("tTotal").textContent=brl(tot);
@@ -1008,7 +1008,7 @@ function renderPlaces(){
     b.innerHTML="<i class='dot' style='background:"+(p.color||PAL[0])+"'></i>"+
       "<div class='mid'><div class='t1'>"+esc(p.name)+"</div>"+
       "<div class='t2'><span class='money'>"+brl(p.value)+"</span>"+(p.mode==="hourly"?" / hora":" por plantão")+
-        " · "+(p.start||"07:00")+"–"+(p.end||"19:00")+" · "+countShifts(p.id)+" lançado(s)</div></div>"+
+        " · "+(p.start||"07:00")+"–"+(p.end||"19:00")+" · "+countShifts(p.id)+(countShifts(p.id)===1?" lançado":" lançados")+"</div></div>"+
       "<span class='arr'>›</span>";
     b.onclick=function(){ openPlace(p.id); };
     L.appendChild(b);
@@ -1035,7 +1035,7 @@ function openPlace(id){
     fillPayerSel($("pPayer"),$("pPayerNew"),p.payerId,"— Sem fonte —");
     var n=countShifts(p.id);
     $("pHint").textContent = n
-      ? "Mudar o valor aqui não altera os "+n+" plantão(ões) já lançado(s) — eles guardam o valor do dia. A cor, sim, muda em todos os que não têm cor própria."
+      ? "Mudar o valor aqui não altera "+(n>1?"os "+n+" plantões já lançados":"o plantão já lançado")+" — "+(n>1?"eles guardam":"ele guarda")+" o valor do dia. A cor, sim, muda em todos os que não têm cor própria."
       : "";
   } else {
     $("pName").value=""; $("pVal").value="";
@@ -1064,7 +1064,7 @@ $("pSave").onclick=function(){
 $("pDel").onclick=function(){
   if(!pEditId) return;
   var id=pEditId, n=countShifts(id);
-  var msg=n? "Este local tem "+n+" plantão(ões) lançado(s). Excluir o local mesmo assim? Os plantões continuam no calendário, mas sem nome."
+  var msg=n? "Este local tem "+plur(n)+(n>1?" lançados":" lançado")+". Excluir o local mesmo assim? Os plantões continuam no calendário, mas sem nome."
            : "Excluir este local?";
   ask(msg,"Excluir",function(){
     S.places=S.places.filter(function(x){ return x.id!==id; });
@@ -1077,6 +1077,8 @@ $("sClose").onclick=closeAll;
 /* ---------- fontes pagadoras ---------- */
 var payCur=null;   /* id da fonte aberta; "" = sem fonte; null = nova */
 var payYM="";   /* mês exibido: AAAA-MM */
+function cap(t){ return t.charAt(0).toUpperCase()+t.slice(1); }
+function plur(n){ return n+(n===1?" plantão":" plantões"); }
 function payMonthName(){ return MESES[+payYM.slice(5)-1]+" de "+payYM.slice(0,4); }
 function payShift(d){ var y=+payYM.slice(0,4), m=+payYM.slice(5)-1+d; var dt=new Date(y,m,1); payYM=dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2); }
 function unpaidOf(pid){
@@ -1086,9 +1088,9 @@ function unpaidOf(pid){
 function sumOf(list){ return list.reduce(function(t,x){ return t+val(x); },0); }
 function renderPayers(){
   var L=$("payList"); L.innerHTML="";
-  $("payLbl").textContent=payMonthName();
+  $("payLbl").textContent=cap(payMonthName());
   var all=S.shifts.filter(function(x){ return !x.paid && x.date.slice(0,7)===payYM; });
-  $("payTot").innerHTML="A receber no mês: <b class='money'>"+brl(sumOf(all))+"</b> · "+all.length+" plantão(ões)";
+  $("payTot").innerHTML="A receber no mês: <b class='money'>"+brl(sumOf(all))+"</b> · "+plur(all.length);
   var rows=S.payers.map(function(p){ return {id:p.id,name:p.name}; });
   if(unpaidOf("").length) rows.push({id:"",name:"Sem fonte",virtual:true});
   if(!rows.length){ L.innerHTML="<div class='empty'>Nenhuma fonte ainda.<br>Crie uma aqui ou escolha ao lançar um plantão.</div>"; return; }
@@ -1096,7 +1098,7 @@ function renderPayers(){
     var u=unpaidOf(r.id), b=document.createElement("button");
     b.className="plrow";
     b.innerHTML="<div class='mid'><div class='t1'>"+esc(r.name)+"</div>"+
-      "<div class='t2'>"+(u.length? "<b class='money' style='color:var(--warn)'>"+brl(sumOf(u))+"</b> a receber · "+u.length+" plantão(ões)" : "Nada a receber neste mês")+"</div></div>"+
+      "<div class='t2'>"+(u.length? "<b class='money' style='color:var(--warn)'>"+brl(sumOf(u))+"</b> a receber · "+plur(u.length) : "Nada a receber neste mês")+"</div></div>"+
       "<span class='arr'>›</span>";
     b.onclick=function(){ openPayer(r.id); };
     L.appendChild(b);
@@ -1119,7 +1121,7 @@ function renderPayerDetail(){
   var L=$("pdList"); L.innerHTML="";
   var isNew = payCur===null;
   var u = isNew? [] : unpaidOf(payCur);
-  $("pdSum").innerHTML = isNew? "" : "<b>"+payMonthName().replace(/^./,function(c){return c.toUpperCase();})+"</b><br>"+(u.length? "A receber: <b class='money'>"+brl(sumOf(u))+"</b> · "+u.length+" plantão(ões)" : "Nada a receber desta fonte neste mês. 🎉");
+  $("pdSum").innerHTML = isNew? "" : "<b>"+cap(payMonthName())+"</b><br>"+(u.length? "A receber: <b class='money'>"+brl(sumOf(u))+"</b> · "+plur(u.length) : "Nada a receber desta fonte neste mês. 🎉");
   $("pdAll").style.display = u.length? "block":"none";
   $("pdAll").textContent = "Recebi "+MESES[+payYM.slice(5)-1]+" de "+payYM.slice(0,4);
   u.forEach(function(x){
@@ -1130,7 +1132,7 @@ function renderPayerDetail(){
     L.appendChild(r);
   });
   var n = (payCur && payCur!=="")? S.shifts.filter(function(x){ return payerOf(x)===payCur; }).length : 0;
-  $("pdHint").textContent = n? "Excluir a fonte não apaga os "+n+" plantão(ões); eles ficam sem fonte." : "";
+  $("pdHint").textContent = n? "Excluir a fonte não apaga "+(n>1?"os "+n+" plantões; eles ficam":"o plantão; ele fica")+" sem fonte." : "";
 }
 function refreshPay(){ renderPayers(); renderPayerDetail(); render(); }
 $("bPay").onclick=function(){ payYM=cy+"-"+("0"+(cm+1)).slice(-2); renderPayers(); openSheet($("shPay")); };
@@ -1152,7 +1154,7 @@ $("pdSaveName").onclick=function(){
 };
 $("pdAll").onclick=function(){
   var u=unpaidOf(payCur);
-  ask("Marcar "+u.length+" plantão(ões) de "+payMonthName()+" como recebidos? ("+brl(sumOf(u))+")","Marcar como recebido",function(){
+  ask("Marcar "+plur(u.length)+" de "+payMonthName()+" como recebidos? ("+brl(sumOf(u))+")","Marcar como recebido",function(){
     u.forEach(function(z){ z.paid=true; }); save(); refreshPay(); toast("Marcado como recebido ✓");
   });
 };
