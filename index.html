@@ -40,6 +40,8 @@
     border-radius:18px;padding:16px;margin-bottom:14px}
   .total .cap{font-size:12.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
   .total .big{font-size:33px;font-weight:700;letter-spacing:-1px;margin:3px 0 10px;font-variant-numeric:tabular-nums}
+  .money{transition:filter .15s}
+  body.hide .money{filter:blur(8px);user-select:none;-webkit-user-select:none;pointer-events:none}
   .total .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .chip b,.chip span{white-space:nowrap}
   .mini{font-size:13px;color:var(--dim);margin:-4px 0 10px;font-variant-numeric:tabular-nums}
@@ -170,6 +172,7 @@
 <div class="wrap">
   <header>
     <h1>Meus Plantões</h1>
+    <button class="iconbtn" id="bEye" aria-label="Esconder ou mostrar valores"><svg id="eyeOn" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg id="eyeOff" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A10.7 10.7 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg></button>
     <button class="iconbtn" id="bPay" aria-label="Fontes pagadoras" style="font-size:13px;font-weight:700">R$</button>
     <button class="iconbtn" id="bSet" aria-label="Ajustes">⚙</button>
   </header>
@@ -182,11 +185,11 @@
 
   <div class="total">
     <div class="cap">Total do mês</div>
-    <div class="big" id="tTotal">R$ 0,00</div>
+    <div class="big money" id="tTotal">R$ 0,00</div>
     <div class="mini"><span id="tQtd">0</span> plantões · <span id="tHrs">0h</span></div>
     <div class="row">
-      <div class="chip ok"><span>Recebido</span><b id="tPago">R$ 0</b></div>
-      <div class="chip pend"><span>A receber</span><b id="tPend">R$ 0</b></div>
+      <div class="chip ok"><span>Recebido</span><b class="money" id="tPago">R$ 0</b></div>
+      <div class="chip pend"><span>A receber</span><b class="money" id="tPend">R$ 0</b></div>
     </div>
   </div>
 
@@ -665,7 +668,7 @@ function render(){
                           .sort(function(a,b){return mins(a.start)-mins(b.start);}) : ms;
   var sub=0; show.forEach(function(s){ sub+=val(s); });
   $("listTtl").innerHTML=(selDay? "Dia "+selDay.split("-")[2] : "Plantões do mês")+
-     " <em>"+(show.length? brl(sub) : "")+"</em>"+
+     " <em class='money'>"+(show.length? brl(sub) : "")+"</em>"+
      (selDay? " <em style='margin-left:auto;color:var(--accent)'>ver mês</em>":"");
   $("listTtl").onclick=function(){ if(selDay){ selDay=null; render(); } };
 
@@ -694,7 +697,7 @@ function render(){
         (s.note?" <span style='color:var(--dim);font-weight:400'>· "+esc(s.note)+"</span>":"")+"</div>"+
       "<div class='t2'>"+(s.groupId?"↻ ":"")+dayLabel(s.date)+" · "+s.start+"–"+s.end+" · "+fmtH(dur(s))+"</div>"+
       (payer(payerOf(s))? "<div class='t2' style='color:var(--dim2)'>"+esc(payer(payerOf(s)).name)+"</div>" : "")+
-      "</div><div class='rt'><div class='val'>"+brl(v)+"</div>"+
+      "</div><div class='rt'><div class='val money'>"+brl(v)+"</div>"+
       "<div class='st "+(s.paid?"ok":"pend")+"'>"+(s.paid?"recebido":"a receber")+"</div></div>";
     attachSwipe(b,s,function(){ openForm(s.id); });
     wrap.appendChild(pay);
@@ -976,7 +979,7 @@ function renderPick(){
     b.className="plrow";
     b.innerHTML="<i class='dot' style='background:"+(p.color||PAL[0])+"'></i>"+
       "<div class='mid'><div class='t1'>"+esc(p.name)+"</div>"+
-      "<div class='t2'>"+brl(p.value)+(p.mode==="hourly"?" / hora":" por plantão")+
+      "<div class='t2'><span class='money'>"+brl(p.value)+"</span>"+(p.mode==="hourly"?" / hora":" por plantão")+
         " · "+(p.start||"07:00")+"–"+(p.end||"19:00")+"</div></div>"+
       "<span class='arr'>›</span>";
     b.onclick=function(){
@@ -1006,7 +1009,7 @@ function renderPlaces(){
     b.className="plrow";
     b.innerHTML="<i class='dot' style='background:"+(p.color||PAL[0])+"'></i>"+
       "<div class='mid'><div class='t1'>"+esc(p.name)+"</div>"+
-      "<div class='t2'>"+brl(p.value)+(p.mode==="hourly"?" / hora":" por plantão")+
+      "<div class='t2'><span class='money'>"+brl(p.value)+"</span>"+(p.mode==="hourly"?" / hora":" por plantão")+
         " · "+(p.start||"07:00")+"–"+(p.end||"19:00")+" · "+countShifts(p.id)+" lançado(s)</div></div>"+
       "<span class='arr'>›</span>";
     b.onclick=function(){ openPlace(p.id); };
@@ -1087,7 +1090,7 @@ function renderPayers(){
   var L=$("payList"); L.innerHTML="";
   $("payLbl").textContent=payMonthName();
   var all=S.shifts.filter(function(x){ return !x.paid && x.date.slice(0,7)===payYM; });
-  $("payTot").innerHTML="A receber no mês: <b>"+brl(sumOf(all))+"</b> · "+all.length+" plantão(ões)";
+  $("payTot").innerHTML="A receber no mês: <b class='money'>"+brl(sumOf(all))+"</b> · "+all.length+" plantão(ões)";
   var rows=S.payers.map(function(p){ return {id:p.id,name:p.name}; });
   if(unpaidOf("").length) rows.push({id:"",name:"Sem fonte",virtual:true});
   if(!rows.length){ L.innerHTML="<div class='empty'>Nenhuma fonte ainda.<br>Crie uma aqui ou escolha ao lançar um plantão.</div>"; return; }
@@ -1095,7 +1098,7 @@ function renderPayers(){
     var u=unpaidOf(r.id), b=document.createElement("button");
     b.className="plrow";
     b.innerHTML="<div class='mid'><div class='t1'>"+esc(r.name)+"</div>"+
-      "<div class='t2'>"+(u.length? "<b style='color:var(--warn)'>"+brl(sumOf(u))+"</b> a receber · "+u.length+" plantão(ões)" : "Nada a receber neste mês")+"</div></div>"+
+      "<div class='t2'>"+(u.length? "<b class='money' style='color:var(--warn)'>"+brl(sumOf(u))+"</b> a receber · "+u.length+" plantão(ões)" : "Nada a receber neste mês")+"</div></div>"+
       "<span class='arr'>›</span>";
     b.onclick=function(){ openPayer(r.id); };
     L.appendChild(b);
@@ -1118,14 +1121,14 @@ function renderPayerDetail(){
   var L=$("pdList"); L.innerHTML="";
   var isNew = payCur===null;
   var u = isNew? [] : unpaidOf(payCur);
-  $("pdSum").innerHTML = isNew? "" : "<b>"+payMonthName().replace(/^./,function(c){return c.toUpperCase();})+"</b><br>"+(u.length? "A receber: <b>"+brl(sumOf(u))+"</b> · "+u.length+" plantão(ões)" : "Nada a receber desta fonte neste mês. 🎉");
+  $("pdSum").innerHTML = isNew? "" : "<b>"+payMonthName().replace(/^./,function(c){return c.toUpperCase();})+"</b><br>"+(u.length? "A receber: <b class='money'>"+brl(sumOf(u))+"</b> · "+u.length+" plantão(ões)" : "Nada a receber desta fonte neste mês. 🎉");
   $("pdAll").style.display = u.length? "block":"none";
   $("pdAll").textContent = "Recebi "+MESES[+payYM.slice(5)-1]+" de "+payYM.slice(0,4);
   u.forEach(function(x){
     var pl=place(x.placeId), r=document.createElement("div");
     r.className="plrow"; r.style.cursor="default";
     r.innerHTML="<i class='dot' style='background:"+colorOf(x)+"'></i><div class='mid'><div class='t1'>"+esc(pl?pl.name:"Plantão")+"</div>"+
-      "<div class='t2'>"+dayLabel(x.date)+" · "+x.start+"–"+x.end+"</div></div><b style='font-size:14px;font-variant-numeric:tabular-nums'>"+brl(val(x))+"</b>";
+      "<div class='t2'>"+dayLabel(x.date)+" · "+x.start+"–"+x.end+"</div></div><b style='font-size:14px;font-variant-numeric:tabular-nums' class='money'>"+brl(val(x))+"</b>";
     L.appendChild(r);
   });
   var n = (payCur && payCur!=="")? S.shifts.filter(function(x){ return payerOf(x)===payCur; }).length : 0;
@@ -1165,6 +1168,15 @@ $("pdDel").onclick=function(){
     save(); closeL2(); renderPayers(); render(); toast("Fonte excluída.");
   },true);
 };
+
+/* ---------- esconder valores ---------- */
+function setHide(v){
+  document.body.classList.toggle("hide",v);
+  $("eyeOn").style.display=v?"none":"block"; $("eyeOff").style.display=v?"block":"none";
+  try{ localStorage.setItem("plantoes.hide",v?"1":"0"); }catch(e){}
+}
+$("bEye").onclick=function(){ setHide(!document.body.classList.contains("hide")); };
+try{ setHide(localStorage.getItem("plantoes.hide")==="1"); }catch(e){ setHide(false); }
 
 /* ---------- backup ---------- */
 $("bExp").onclick=function(){
